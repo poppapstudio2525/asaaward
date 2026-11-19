@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASA Architecture Awards Archive</title>
+
+<!-- MapLibre GL JS & CSS -->
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" />
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+
+<style>
+:root{
+  --gold:#b99a5a;
+  --gold-dark:#94783f;
+  --ink:#1c1c1c;
+  --muted:#666;
+  --line:#e8e5df;
+  --soft:#f8f7f4;
+  --radius-sm:8px;
+  --radius-md:16px;
+  --radius-lg:24px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(92%,1640px);margin:auto}
+
+/* Header & Hamburger */
+header{padding:26px 0 20px;border-bottom:1px solid transparent}
+.header-row{display:flex;align-items:center;justify-content:space-between}
+.brand{line-height:1}
+.brand .asa{font-size:18px;letter-spacing:3px;font-weight:800;color:var(--gold);margin-bottom:4px}
+.brand h1{margin:0;font-size:32px;letter-spacing:-1.2px;font-weight:700}
+.brand .sub{font-size:14px;letter-spacing:3px;color:var(--gold);margin-top:4px}
+
+nav.nav-desktop{display:flex;align-items:center;gap:28px;font-size:15px;color:#454545}
+nav.nav-desktop a:hover{color:var(--gold)}
+.hamburger{display:none;background:none;border:none;cursor:pointer;padding:8px;flex-direction:column;gap:5px}
+.hamburger span{display:block;width:24px;height:2px;background:var(--ink);transition:.3s}
+
+/* Mobile Nav */
+.mobile-nav{position:fixed;top:0;right:-100%;width:280px;height:100%;background:#fff;z-index:100;box-shadow:-5px 0 25px rgba(0,0,0,.15);display:flex;flex-direction:column;padding:35px 25px;gap:20px;transition:right .35s ease}
+.mobile-nav.open{right:0}
+.mobile-nav-close{align-self:flex-end;background:none;border:none;font-size:26px;cursor:pointer}
+.mobile-nav a{font-size:18px;padding:8px 0;border-bottom:1px solid var(--line)}
+.overlay-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:90;display:none}
+.overlay-backdrop.show{display:block}
+
+/* Hero Section */
+.hero{display:grid;grid-template-columns:36% 64%;min-height:520px;margin-top:12px;border-radius:var(--radius-lg);overflow:hidden}
+.hero-copy{background:#1f1f1f;color:white;padding:50px 44px;display:flex;flex-direction:column;justify-content:flex-end}
+.eyebrow{color:var(--gold);letter-spacing:3px;text-transform:uppercase;font-size:12px;margin-bottom:16px;font-weight:600}
+.hero-copy h2{margin:0;font-size:42px;line-height:1.05;letter-spacing:-1.5px;font-weight:400}
+.hero-copy p{margin:20px 0 0;font-size:16px;line-height:1.65;color:#ddd}
+.hero-image{background:center/cover no-repeat #eee}
+
+/* Intro */
+.intro{padding:75px 0 55px;display:grid;grid-template-columns:1fr 2fr;gap:60px;border-bottom:1px solid var(--line)}
+.section-label{color:var(--gold);font-size:12px;letter-spacing:3px;text-transform:uppercase;font-weight:700}
+.intro h2{margin:14px 0 0;font-size:36px;line-height:1.1;font-weight:400}
+.intro p{margin:0;font-size:17.5px;line-height:1.75;color:#555}
+
+/* Awards & Filters */
+.awards{padding:70px 0 90px}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:24px;flex-wrap:wrap}
+.section-head h2{margin:6px 0 0;font-size:36px;font-weight:400}
+.search-filter-wrapper{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.search-pill{position:relative;width:280px}
+.search-pill input{width:100%;padding:12px 18px 12px 38px;border-radius:30px;border:1px solid #d0ccc3;background:#fff;font:inherit;font-size:14px;outline:none}
+.search-pill input:focus{border-color:var(--gold)}
+.search-pill svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;fill:#888}
+.btn-toggle-filter{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:30px;border:1px solid #d0ccc3;background:#fff;cursor:pointer;font:inherit;font-size:14px}
+.btn-toggle-filter:hover, .btn-toggle-filter.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.filter-drawer{display:none;background:var(--soft);border:1px solid var(--line);border-radius:var(--radius-md);padding:22px;margin-bottom:28px}
+.filter-drawer.show{display:block}
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr)) auto;gap:15px;align-items:end}
+.filter-item{display:flex;flex-direction:column;gap:6px}
+.filter-item label{font-size:12px;color:var(--muted);font-weight:600}
+.filter-item select{width:100%;padding:11px 14px;border-radius:var(--radius-sm);border:1px solid #d0ccc3;background:#fff;font:inherit;font-size:14px;outline:none}
+.btn-reset{padding:11px 18px;border-radius:var(--radius-sm);background:#fff;border:1px solid #d0ccc3;cursor:pointer;font-size:13.5px;height:44px}
+.btn-reset:hover{background:var(--ink);color:#fff}
+.filter-status{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:30px}
+
+/* Grid Cards */
+.award-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:36px 24px}
+.card{cursor:pointer;border-radius:var(--radius-md);overflow:hidden;transition:transform .3s, box-shadow .3s}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(0,0,0,.08)}
+.card-image{aspect-ratio:1.45;overflow:hidden;background:#eee;border-radius:var(--radius-md)}
+.card-image img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s}
+.card:hover img{transform:scale(1.04)}
+.card-info{padding:14px 4px 0}
+.card-header-badge{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.category{color:var(--gold);font-size:12px;letter-spacing:1px;font-weight:600}
+.card h3{margin:0;font-size:20px;font-weight:500;line-height:1.3}
+.card .card-architect{font-size:14px;color:#444;margin-top:5px;font-weight:500}
+.card p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.empty{padding:80px 20px;text-align:center;color:#888;display:none}
+
+/* Badges */
+.badge-status{display:inline-block;font-size:11px;padding:3px 8px;border-radius:12px;font-weight:600}
+.status-active{background:#e8f4e5;color:#2f6e2b}
+.status-renovated{background:#fff2db;color:#9b6b15}
+.status-defunct{background:#f0f0f0;color:#666}
+.status-revoked{background:#fde8e8;color:#c02b2b}
+
+/* Map */
+.map-section{background:var(--soft);padding:75px 0}
+#mapContainer{width:100%;height:560px;border:1px solid var(--line);background:#e5e3df;border-radius:var(--radius-md)}
+.maplibre-popup-content{padding:12px;font-family:inherit;border-radius:var(--radius-sm);max-width:260px}
+.map-popup-img{width:100%;height:120px;object-fit:cover;margin-bottom:8px;border-radius:4px}
+.map-popup-title{font-size:14.5px;font-weight:bold;margin:0 0 4px}
+.map-popup-btn{display:inline-block;padding:6px 14px;background:var(--ink);color:#fff;font-size:12px;cursor:pointer;border:0;border-radius:20px;margin-top:6px}
+.map-popup-btn:hover{background:var(--gold)}
+
+/* Modal Detail */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:20px;z-index:200;backdrop-filter:blur(4px)}
+.modal.show{display:flex}
+.modal-box{background:#fff;width:min(1100px,100%);max-height:92vh;overflow-y:auto;padding:34px;border-radius:var(--radius-md);position:relative}
+.modal-close{position:absolute;top:18px;right:20px;border:0;background:#f0ede6;width:38px;height:38px;border-radius:50%;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+.modal-top-header{margin-bottom:20px;padding-right:45px}
+.modal-top-header h2{font-size:34px;font-weight:400;margin:4px 0 10px}
+.modal-highlight-team{display:flex;flex-wrap:wrap;gap:18px 30px;background:var(--soft);padding:16px 20px;border-radius:var(--radius-sm);margin-bottom:24px;border-left:4px solid var(--gold)}
+.highlight-item small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px}
+.highlight-item strong{font-size:15px;color:var(--ink)}
+
+.modal-main-images{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:28px}
+.main-img-primary{aspect-ratio:1.5;width:100%;height:100%;object-fit:cover;border-radius:var(--radius-sm);cursor:pointer;background:#eee}
+.main-img-subs{display:flex;flex-direction:column;gap:12px}
+.main-img-subs img{aspect-ratio:1.5;width:100%;height:100%;object-fit:cover;border-radius:var(--radius-sm);cursor:pointer;background:#eee}
+.modal-main-images.single-view{grid-template-columns:1fr}
+
+.detail-description{white-space:pre-line;color:#444;line-height:1.8;font-size:15.5px;margin:24px 0;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.detail-team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px 22px;margin-top:20px}
+.team-cell b{display:block;font-size:12px;color:var(--gold-dark);letter-spacing:.8px;margin-bottom:3px}
+.team-cell span{font-size:14px;color:#333}
+
+.gallery-title{font-size:17px;font-weight:500;margin:30px 0 12px}
+.gallery{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.gallery img{width:100%;aspect-ratio:1.2;object-fit:cover;border-radius:6px;cursor:pointer;background:#eee}
+
+/* ==================== AI CHAT WIDGET STYLES ==================== */
+.ai-fab{position:fixed;bottom:28px;right:28px;background:var(--ink);color:#fff;border:none;border-radius:50px;padding:14px 22px;display:flex;align-items:center;gap:10px;cursor:pointer;box-shadow:0 8px 25px rgba(0,0,0,.2);z-index:99;transition:.3s}
+.ai-fab:hover{background:var(--gold);transform:scale(1.05)}
+.ai-fab svg{width:20px;height:20px;fill:currentColor}
+.ai-fab span{font-weight:600;font-size:14px;letter-spacing:.5px}
+
+.ai-widget{position:fixed;bottom:90px;right:28px;width:400px;max-width:calc(100vw - 40px);height:560px;background:#fff;border-radius:var(--radius-md);box-shadow:0 15px 40px rgba(0,0,0,.2);border:1px solid var(--line);display:none;flex-direction:column;overflow:hidden;z-index:100}
+.ai-widget.open{display:flex}
+.ai-widget-header{background:#1f1f1f;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+.ai-widget-header h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px;font-weight:500}
+.ai-widget-header h3 span{color:var(--gold);font-size:11px;border:1px solid var(--gold);padding:2px 6px;border-radius:10px}
+.ai-widget-tools{display:flex;gap:12px;align-items:center}
+.ai-btn-icon{background:none;border:none;color:#ddd;cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center}
+.ai-btn-icon:hover{color:#fff}
+
+.ai-messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;background:#fafaf8;font-size:14px}
+.ai-msg{max-width:85%;padding:10px 14px;border-radius:14px;line-height:1.5;word-break:break-word}
+.ai-msg.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:4px}
+.ai-msg.assistant{align-self:flex-start;background:#fff;color:#222;border:1px solid var(--line);border-bottom-left-radius:4px}
+.ai-msg-link{display:inline-block;background:var(--soft);color:var(--gold-dark);font-weight:bold;padding:2px 8px;border-radius:4px;cursor:pointer;border:1px solid var(--line);margin:3px 2px}
+.ai-msg-link:hover{background:var(--gold);color:#fff}
+
+.ai-input-area{padding:12px 16px;border-top:1px solid var(--line);background:#fff;display:flex;gap:8px;align-items:center}
+.ai-input-area input{flex:1;border:1px solid #d0ccc3;padding:10px 14px;border-radius:24px;font:inherit;font-size:13.5px;outline:none}
+.ai-input-area input:focus{border-color:var(--gold)}
+.ai-send-btn{background:var(--ink);color:#fff;border:none;width:38px;height:38px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ai-send-btn:hover{background:var(--gold)}
+
+/* AI Settings Drawer */
+.ai-settings-panel{position:absolute;inset:0;background:#fff;padding:20px;display:none;flex-direction:column;gap:14px;z-index:10;overflow-y:auto}
+.ai-settings-panel.open{display:flex}
+.ai-settings-panel h4{margin:0;font-size:16px}
+.ai-field{display:flex;flex-direction:column;gap:6px}
+.ai-field label{font-size:12px;font-weight:bold;color:#666}
+.ai-field select, .ai-field input{padding:9px 12px;border:1px solid #d0ccc3;border-radius:6px;font:inherit;font-size:13px;outline:none}
+.ai-hint{font-size:11.5px;color:#777;line-height:1.4}
+.ai-hint a{color:var(--gold-dark);text-decoration:underline}
+
+footer{padding:50px 0;border-top:1px solid var(--line);background:#fff}.footer-row{display:flex;justify-content:space-between;gap:30px;color:#666;font-size:13px}
+
+@media(max-width:1100px){
+  .hero{grid-template-columns:1fr}
+  .intro{grid-template-columns:1fr;gap:20px}
+  .award-grid{grid-template-columns:repeat(2,1fr)}
+  .nav-desktop{display:none}
+  .hamburger{display:flex}
+}
+@media(max-width:700px){
+  .award-grid{grid-template-columns:1fr}
+  .modal-main-images{grid-template-columns:1fr}
+  .gallery{grid-template-columns:repeat(3,1fr)}
+  .search-pill{width:100%}
+  .filter-grid{grid-template-columns:1fr}
+  .ai-widget{right:15px;bottom:85px;height:75vh}
+  .ai-fab{right:15px;bottom:20px;padding:12px 18px}
+}
+</style>
+</head>
+<body>
+
+<header><div class="wrap header-row">
+  <a class="brand" href="#"><div class="asa">ASA</div><h1>Architecture<br>Awards</h1><div class="sub">ARCHIVE</div></a>
+  
+  <nav class="nav-desktop">
+    <a href="#awards">Awards</a>
+    <a href="#about">About</a>
+    <a href="#map">Map</a>
+    <a href="#awards">Search</a>
+    <a href="#">Contact</a>
+  </nav>
+
+  <button class="hamburger" onclick="toggleMobileNav()" aria-label="Open Menu">
+    <span></span><span></span><span></span>
+  </button>
+</div></header>
+
+<div class="overlay-backdrop" id="overlayBackdrop" onclick="toggleMobileNav()"></div>
+<div class="mobile-nav" id="mobileNav">
+  <button class="mobile-nav-close" onclick="toggleMobileNav()">×</button>
+  <a href="#awards" onclick="toggleMobileNav()">Awards</a>
+  <a href="#about" onclick="toggleMobileNav()">About</a>
+  <a href="#map" onclick="toggleMobileNav()">Project Map</a>
+  <a href="#awards" onclick="toggleMobileNav()">Search Archive</a>
+  <a href="#" onclick="toggleMobileNav()">Contact</a>
+</div>
+
+<main>
+<section class="hero wrap">
+  <div class="hero-copy">
+    <div class="eyebrow">ASA Architecture Awards</div>
+    <h2>Celebrating<br>Thai Architecture<br>and Design.</h2>
+    <p>คลังรวบรวมผลงานสถาปัตยกรรมที่ได้รับรางวัล เพื่อเผยแพร่และเป็นฐานข้อมูลสำหรับการศึกษา ค้นคว้า และเรียนรู้ด้านสถาปัตยกรรม</p>
+  </div>
+  <div id="heroImage" class="hero-image"></div>
+</section>
+
+<section id="about" class="intro wrap">
+  <div>
+    <div class="section-label">The Archive</div>
+    <h2>Architecture<br>Worth Remembering.</h2>
+  </div>
+  <p>รวบรวมผลงานสถาปัตยกรรมที่ได้รับรางวัลของสมาคมสถาปนิกสยาม ในรูปแบบฐานข้อมูลดิจิทัลที่สามารถค้นหาและเรียกดูผลงาน แยกตามปี ประเภทรางวัล ประเภทอาคาร สถานะโครงการ และตำแหน่งที่ตั้ง พร้อมรายละเอียดของโครงการและทีมผู้ออกแบบ</p>
+</section>
+
+<section id="awards" class="awards wrap">
+  <div class="section-head">
+    <div>
+      <div class="section-label">Award Archive</div>
+      <h2>Explore the Awards</h2>
+    </div>
+
+    <div class="search-filter-wrapper">
+      <div class="search-pill">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input id="searchInput" type="search" placeholder="ค้นหาชื่อโครงการ, สถาปนิก...">
+      </div>
+      <button class="btn-toggle-filter" id="btnToggleFilter" onclick="toggleFilterDrawer()">
+        <span>ตัวกรองค้นหา</span> ▾
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-drawer" id="filterDrawer">
+    <div class="filter-grid">
+      <div class="filter-item">
+        <label>ปีที่ได้รับรางวัล</label>
+        <select id="filterYear"><option value="all">ปีทั้งหมด</option></select>
+      </div>
+      <div class="filter-item">
+        <label>ประเภทรางวัล</label>
+        <select id="filterCategory"><option value="all">ประเภทรางวัลทั้งหมด</option></select>
+      </div>
+      <div class="filter-item">
+        <label>ประเภทอาคาร</label>
+        <select id="filterBuildingType"><option value="all">ประเภทอาคารทั้งหมด</option></select>
+      </div>
+      <div class="filter-item">
+        <label>สถานะโครงการ</label>
+        <select id="filterStatus">
+          <option value="all">สถานะทั้งหมด</option>
+          <option value="ดำเนินการ">ดำเนินการ</option>
+          <option value="ยกเลิกการใช้งานอาคาร">ยกเลิกการใช้งานอาคาร</option>
+          <option value="ปรับปรุงเปลี่ยนแปลงอาคาร">ปรับปรุงเปลี่ยนแปลงอาคาร</option>
+          <option value="ถอดถอนรางวัล">ถอดถอนรางวัล</option>
+        </select>
+      </div>
+      <button class="btn-reset" onclick="resetAllFilters()">ล้างตัวกรอง</button>
+    </div>
+  </div>
+
+  <div class="filter-status">
+    <span id="resultCount">กำลังโหลดข้อมูล...</span>
+  </div>
+
+  <div id="awardGrid" class="award-grid"></div>
+  <div id="empty" class="empty">ไม่พบโครงการที่ตรงกับเงื่อนไขการค้นหา</div>
+</section>
+
+<section id="map" class="map-section">
+  <div class="wrap">
+    <div class="section-label">Project Map</div>
+    <h2 style="font-weight:400;font-size:38px;margin:10px 0 28px;">Awards on the Map</h2>
+    <div id="mapContainer"></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap footer-row">
+  <div>Association of Siamese Architects Under Royal Patronage</div>
+  <div>ASA Architecture Awards Archive</div>
+</div></footer>
+
+<!-- Modal Detail -->
+<div id="modal" class="modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div id="detail" class="detail"></div>
+  </div>
+</div>
+
+<!-- ==================== AI CHAT WIDGET ==================== -->
+<button class="ai-fab" id="aiFab" onclick="toggleAiWidget()" aria-label="Open AI Assistant">
+  <svg viewBox="0 0 24 24"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>
+  <span>ถาม AI ผู้ช่วย</span>
+</button>
+
+<div class="ai-widget" id="aiWidget">
+  <div class="ai-widget-header">
+    <h3>ASA AI Assistant <span id="aiModelBadge">Gemini (Free)</span></h3>
+    <div class="ai-widget-tools">
+      <button class="ai-btn-icon" onclick="toggleAiSettings()" title="ตั้งค่า API Key">⚙️</button>
+      <button class="ai-btn-icon" onclick="toggleAiWidget()" title="ปิด">✕</button>
+    </div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div class="ai-settings-panel" id="aiSettingsPanel">
+    <h4>ตั้งค่า AI & API Key (BYOK)</h4>
+    <div class="ai-hint">API Key ของท่านจะถูกจัดเก็บในเครื่องเบราว์เซอร์ของท่านเท่านั้น และปลอดภัย 100%</div>
+    
+    <div class="ai-field">
+      <label>เลือกผู้ให้บริการ AI</label>
+      <select id="aiProviderSelect" onchange="updateProviderHint()">
+        <option value="gemini">Google Gemini (แนะนำ - มีโควตาฟรี)</option>
+        <option value="openai">OpenAI (ChatGPT - gpt-4o-mini)</option>
+        <option value="claude">Anthropic Claude (claude-3-5-haiku)</option>
+      </select>
+    </div>
+
+    <div class="ai-field">
+      <label>API Key</label>
+      <input type="password" id="aiApiKeyInput" placeholder="กรอก API Key ของท่าน...">
+    </div>
+
+    <div class="ai-hint" id="aiProviderHint">
+      รับ API Key ฟรีได้ทันทีที่: <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio ↗</a>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:auto;">
+      <button class="map-popup-btn" style="flex:1;background:var(--ink);border-radius:6px;padding:10px;" onclick="saveAiSettings()">บันทึกการตั้งค่า</button>
+      <button class="map-popup-btn" style="background:#eee;color:#333;border-radius:6px;padding:10px;" onclick="toggleAiSettings()">ยกเลิก</button>
+    </div>
+  </div>
+
+  <!-- Messages Container -->
+  <div class="ai-messages" id="aiMessages">
+    <div class="ai-msg assistant">
+      สวัสดีครับ! ผมคือ <strong>ASA Archive AI</strong> คุณสามารถถามเกี่ยวกับโครงการที่ได้รับรางวัล สถาปนิก ประเภทอาคาร หรือแนวคิดการออกแบบได้เลยครับ
+    </div>
+  </div>
+
+  <!-- Input Area -->
+  <form class="ai-input-area" onsubmit="handleAiSend(event)">
+    <input type="text" id="aiUserPrompt" placeholder="ถามข้อมูลรางวัลสถาปัตยกรรม..." autocomplete="off">
+    <button class="ai-send-btn" type="submit">➤</button>
+  </form>
+</div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbydKD-lIPLEJVY8cq4YchVNGN7gKovhxZ9L2X8_RtmATUaPLWdHfZbAJWbU3qleOlPT/exec';
+
+let awards = [];
+let mapInstance = null;
+let mapMarkers = [];
+
+function toggleMobileNav(){
+  document.getElementById('mobileNav').classList.toggle('open');
+  document.getElementById('overlayBackdrop').classList.toggle('show');
+}
+
+function toggleFilterDrawer(){
+  const drawer = document.getElementById('filterDrawer');
+  const btn = document.getElementById('btnToggleFilter');
+  drawer.classList.toggle('show');
+  btn.classList.toggle('active');
+}
+
+async function loadAwards(){
+  const grid = document.getElementById('awardGrid');
+  grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 50px; color: #888;">กำลังโหลดข้อมูลโครงการ...</div>';
+  
+  try {
+    const res = await fetch(API_URL);
+    const result = await res.json();
+    
+    if (result.status === 'success') {
+      awards = result.data || [];
+      initFilterOptions();
+      renderAwards();
+      initMap(awards);
+      if (awards[0] && awards[0].mainImages && awards[0].mainImages[0]) {
+        document.getElementById('heroImage').style.backgroundImage = `url("${awards[0].mainImages[0]}")`;
+      }
+    } else {
+      throw new Error(result.message || 'ไม่สามารถโหลดข้อมูลได้');
+    }
+  } catch (err) {
+    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #a33; padding: 50px;">โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml(err.message) + '</div>';
+  }
+}
+
+// ---------------- MAP FUNCTIONS ----------------
+function initMap(dataList) {
+  mapInstance = new maplibregl.Map({
+    container: 'mapContainer',
+    style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+    center: [100.5018, 13.7563],
+    zoom: 5.5
+  });
+
+  mapInstance.addControl(new maplibregl.NavigationControl(), 'top-right');
+  mapInstance.on('load', () => updateMapMarkers(dataList));
+}
+
+function updateMapMarkers(dataList) {
+  mapMarkers.forEach(m => m.remove());
+  mapMarkers = [];
+
+  const bounds = new maplibregl.LngLatBounds();
+  let hasValidCoords = false;
+
+  dataList.forEach(a => {
+    const lat = parseFloat(a.latitude);
+    const lng = parseFloat(a.longitude);
+
+    if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+      hasValidCoords = true;
+      bounds.extend([lng, lat]);
+
+      const img = (a.mainImages && a.mainImages[0]) ? a.mainImages[0] : '';
+      const popupHtml = `
+        <div>
+          ${img ? `<img class="map-popup-img" src="${escapeAttr(img)}" alt="${escapeAttr(a.projectName)}">` : ''}
+          <div class="map-popup-title">${escapeHtml(a.projectName)}</div>
+          <div style="font-size:12px;color:#777;margin-bottom:4px;">${escapeHtml(a.architects || '')}</div>
+          <button class="map-popup-btn" onclick="openAward('${escapeAttr(a.awardId)}')">ดูรายละเอียด</button>
+        </div>
+      `;
+
+      const popup = new maplibregl.Popup({ offset: 25 }).setHTML(popupHtml);
+      const marker = new maplibregl.Marker({ color: '#b99a5a' })
+        .setLngLat([lng, lat])
+        .setPopup(popup)
+        .addTo(mapInstance);
+
+      mapMarkers.push(marker);
+    }
+  });
+
+  if (hasValidCoords && mapMarkers.length > 0 && mapInstance) {
+    mapInstance.fitBounds(bounds, { padding: 60, maxZoom: 14 });
+  }
+}
+
+// ---------------- FILTER & RENDER ----------------
+function initFilterOptions() {
+  const years = [...new Set(awards.map(a => String(a.awardYear)).filter(Boolean))].sort((a,b) => b.localeCompare(a));
+  document.getElementById('filterYear').innerHTML = '<option value="all">ปีทั้งหมด</option>' + years.map(y => `<option value="${escapeAttr(y)}">${escapeHtml(y)}</option>`).join('');
+
+  const categories = [...new Set(awards.map(a => a.awardCategory).filter(Boolean))];
+  document.getElementById('filterCategory').innerHTML = '<option value="all">ประเภทรางวัลทั้งหมด</option>' + categories.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+
+  const bTypes = new Set();
+  awards.forEach(a => {
+    if (a.buildingType) {
+      a.buildingType.split(',').forEach(t => {
+        const trimmed = t.trim();
+        if (trimmed) bTypes.add(trimmed);
+      });
+    }
+  });
+  document.getElementById('filterBuildingType').innerHTML = '<option value="all">ประเภทอาคารทั้งหมด</option>' + [...bTypes].sort().map(t => `<option value="${escapeAttr(t)}">${escapeHtml(t)}</option>`).join('');
+
+  document.getElementById('searchInput').addEventListener('input', renderAwards);
+  document.getElementById('filterYear').addEventListener('change', renderAwards);
+  document.getElementById('filterCategory').addEventListener('change', renderAwards);
+  document.getElementById('filterBuildingType').addEventListener('change', renderAwards);
+  document.getElementById('filterStatus').addEventListener('change', renderAwards);
+}
+
+function resetAllFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('filterYear').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBuildingType').value = 'all';
+  document.getElementById('filterStatus').value = 'all';
+  renderAwards();
+}
+
+function getStatusBadge(status) {
+  if (!status) return '';
+  let cls = 'status-active';
+  if (status === 'ปรับปรุงเปลี่ยนแปลงอาคาร') cls = 'status-renovated';
+  if (status === 'ยกเลิกการใช้งานอาคาร') cls = 'status-defunct';
+  if (status === 'ถอดถอนรางวัล') cls = 'status-revoked';
+  return `<span class="badge-status ${cls}">${escapeHtml(status)}</span>`;
+}
+
+function renderAwards(){
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const selectedYear = document.getElementById('filterYear').value;
+  const selectedCat = document.getElementById('filterCategory').value;
+  const selectedType = document.getElementById('filterBuildingType').value;
+  const selectedStatus = document.getElementById('filterStatus').value;
+
+  const list = awards.filter(a => {
+    const yearOk = (selectedYear === 'all') || String(a.awardYear) === selectedYear;
+    const catOk = (selectedCat === 'all') || a.awardCategory === selectedCat;
+    const typeOk = (selectedType === 'all') || (a.buildingType && a.buildingType.includes(selectedType));
+    const statusOk = (selectedStatus === 'all') || a.projectStatus === selectedStatus;
+    const hay = [a.projectName, a.architects, a.owner, a.buildingType, a.awardCategory, a.projectLocation].join(' ').toLowerCase();
+    const searchOk = !q || hay.includes(q);
+
+    return yearOk && catOk && typeOk && statusOk && searchOk;
+  });
+
+  const grid = document.getElementById('awardGrid');
+  grid.innerHTML = list.map(a => `
+    <article class="card" onclick="openAward('${escapeAttr(a.awardId)}')">
+      <div class="card-image">
+        ${(a.mainImages && a.mainImages[0]) ? `<img loading="lazy" src="${escapeAttr(a.mainImages[0])}" alt="${escapeAttr(a.projectName)}">` : '<div style="height:100%;background:#eee;display:flex;align-items:center;justify-content:center;color:#aaa;">ไม่มีรูปภาพ</div>'}
+      </div>
+      <div class="card-info">
+        <div class="card-header-badge">
+          <span class="category">${escapeHtml(a.awardCategory)}</span>
+          ${getStatusBadge(a.projectStatus)}
+        </div>
+        <h3>${escapeHtml(a.projectName)}</h3>
+        ${a.architects ? `<div class="card-architect">${escapeHtml(a.architects)}</div>` : ''}
+        <p>${escapeHtml(a.awardYear)} · ${escapeHtml(a.buildingType)} · ${escapeHtml(a.projectLocation)}</p>
+      </div>
+    </article>
+  `).join('');
+
+  document.getElementById('resultCount').textContent = `พบ ${list.length} โครงการ`;
+  document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+
+  if (mapInstance && mapInstance.loaded()) {
+    updateMapMarkers(list);
+  }
+}
+
+// ---------------- PROJECT DETAIL MODAL ----------------
+function openAward(id){
+  const a = awards.find(x => String(x.awardId) === String(id)); 
+  if(!a) return;
+
+  const imgs = a.mainImages || [];
+  const main1 = imgs[0] || '';
+  const main2 = imgs[1] || '';
+  const main3 = imgs[2] || '';
+
+  let mainImagesHtml = '';
+  if (main1 && (main2 || main3)) {
+    mainImagesHtml = `
+      <div class="modal-main-images">
+        <div><img class="main-img-primary" src="${escapeAttr(main1)}" alt="${escapeAttr(a.projectName)}" onclick="window.open('${escapeAttr(main1)}','_blank')"></div>
+        <div class="main-img-subs">
+          ${main2 ? `<img src="${escapeAttr(main2)}" alt="Sub Main 2" onclick="window.open('${escapeAttr(main2)}','_blank')">` : ''}
+          ${main3 ? `<img src="${escapeAttr(main3)}" alt="Sub Main 3" onclick="window.open('${escapeAttr(main3)}','_blank')">` : ''}
+        </div>
+      </div>
+    `;
+  } else if (main1) {
+    mainImagesHtml = `<div class="modal-main-images single-view"><img class="main-img-primary" src="${escapeAttr(main1)}" alt="${escapeAttr(a.projectName)}" onclick="window.open('${escapeAttr(main1)}','_blank')"></div>`;
+  }
+
+  document.getElementById('detail').innerHTML = `
+    <div class="modal-top-header">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <span class="category">${escapeHtml(a.awardCategory)}</span>
+        ${getStatusBadge(a.projectStatus)}
+      </div>
+      <h2>${escapeHtml(a.projectName)}</h2>
+      <div style="color:#666;font-size:15px;">ปีที่ได้รับรางวัล ${escapeHtml(a.awardYear)} · ${escapeHtml(a.buildingType)} · ${escapeHtml(a.projectLocation)}</div>
+      ${a.projectStatus === 'ถอดถอนรางวัล' && a.statusNote ? `<div style="margin-top:12px;padding:10px 14px;background:#fde8e8;color:#c02b2b;border-radius:6px;font-size:14px;"><strong>หมายเหตุการถอดถอน:</strong> ${escapeHtml(a.statusNote)}</div>` : ''}
+    </div>
+
+    <div class="modal-highlight-team">
+      ${a.architects ? `<div class="highlight-item"><small>สถาปนิกผู้ออกแบบ (Architects)</small><strong>${escapeHtml(a.architects)}</strong></div>` : ''}
+      ${a.owner ? `<div class="highlight-item"><small>เจ้าของโครงการ (Owner)</small><strong>${escapeHtml(a.owner)}</strong></div>` : ''}
+      ${a.completionDate ? `<div class="highlight-item"><small>แล้วเสร็จเมื่อ</small><strong>${escapeHtml(a.completionDate)}</strong></div>` : ''}
+    </div>
+
+    ${mainImagesHtml}
+
+    ${a.designDescription ? `<div class="detail-description"><strong>แนวคิดการออกแบบ</strong><br>${escapeHtml(a.designDescription)}</div>` : ''}
+
+    <div class="detail-team-grid">
+      ${teamCell('พื้นที่ดินรวม', a.siteArea ? a.siteArea + ' ตร.ม.' : null)}
+      ${teamCell('พื้นที่ใช้สอยรวม', a.buildingArea ? a.buildingArea + ' ตร.ม.' : null)}
+      ${teamCell('พื้นที่ใช้สอยแต่ละส่วน', a.zoneArea)}
+      ${teamCell('วิศวกรโครงสร้างและโยธา', a.structuralEngineer)}
+      ${teamCell('วิศวกรระบบประกอบอาคาร (MEP)', a.mepEngineer)}
+      ${teamCell('สถาปนิกภายใน / มัณฑนากร', a.interiorDesigner)}
+      ${teamCell('ภูมิสถาปนิก', a.landscapeArchitect)}
+      ${teamCell('ที่ปรึกษาด้านการออกแบบอื่น ๆ', a.otherConsultant)}
+      ${teamCell('ผู้รับเหมาหลัก', a.mainContractor)}
+    </div>
+
+    ${(a.additionalImages && a.additionalImages.length > 0) ? `
+      <div class="gallery-title">ภาพประกอบเพิ่มเติม</div>
+      <div class="gallery">
+        ${a.additionalImages.map(u => `<img loading="lazy" src="${escapeAttr(u)}" onclick="window.open('${escapeAttr(u)}','_blank')">`).join('')}
+      </div>
+    ` : ''}
+
+    ${a.googleMapsLink ? `<p style="margin-top:35px"><a class="map-popup-btn" style="padding:10px 22px;font-size:14px;" href="${escapeAttr(a.googleMapsLink)}" target="_blank" rel="noopener">เปิดดูพิกัดบน Google Maps ↗</a></p>` : ''}
+  `;
+  document.getElementById('modal').classList.add('show');
+}
+
+function teamCell(label, val){
+  if (!val) return '';
+  return `<div class="team-cell"><b>${label}</b><span>${escapeHtml(val)}</span></div>`;
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('show');
+}
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') closeModal();
+});
+
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+}
+function escapeAttr(s){ return escapeHtml(s); }
+
+// ==================== AI ASSISTANT LOGIC (BYOK) ====================
+// ==================== AI ASSISTANT LOGIC (UPDATED 2026) ====================
+function toggleAiWidget(){
+  const widget = document.getElementById('aiWidget');
+  widget.classList.toggle('open');
+  if(widget.classList.contains('open') && !getSavedApiKey()){
+    toggleAiSettings(true);
+  }
+}
+
+function toggleAiSettings(forceOpen){
+  const panel = document.getElementById('aiSettingsPanel');
+  if(forceOpen !== undefined){
+    panel.classList.toggle('open', forceOpen);
+  } else {
+    panel.classList.toggle('open');
+  }
+  if(panel.classList.contains('open')){
+    document.getElementById('aiProviderSelect').value = localStorage.getItem('asa_ai_provider') || 'gemini';
+    document.getElementById('aiApiKeyInput').value = localStorage.getItem('asa_ai_key') || '';
+    updateProviderHint();
+  }
+}
+
+function updateProviderHint(){
+  const p = document.getElementById('aiProviderSelect').value;
+  const hint = document.getElementById('aiProviderHint');
+  if(p === 'gemini'){
+    hint.innerHTML = 'รับ API Key ฟรีได้ทันทีที่: <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio ↗</a> (แนะนำ - ฟรี)';
+  } else if(p === 'openai'){
+    hint.innerHTML = 'สร้าง API Key ได้ที่: <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Dashboard ↗</a> (ต้องเติม Credit ใน Billing)';
+  } else {
+    hint.innerHTML = 'สร้าง API Key ได้ที่: <a href="https://console.anthropic.com/settings/keys" target="_blank">Anthropic Console ↗</a>';
+  }
+}
+
+function saveAiSettings(){
+  const p = document.getElementById('aiProviderSelect').value;
+  const k = document.getElementById('aiApiKeyInput').value.trim();
+  if(!k){
+    alert('กรุณากรอก API Key');
+    return;
+  }
+  localStorage.setItem('asa_ai_provider', p);
+  localStorage.setItem('asa_ai_key', k);
+  updateModelBadge();
+  toggleAiSettings(false);
+  appendAiMessage('assistant', `บันทึกการตั้งค่าแล้ว (${p.toUpperCase()}) พร้อมตอบคำถามเกี่ยวกับฐานข้อมูลรางวัลสถาปัตยกรรมแล้วครับ!`);
+}
+
+function getSavedApiKey(){ return localStorage.getItem('asa_ai_key') || ''; }
+function getSavedProvider(){ return localStorage.getItem('asa_ai_provider') || 'gemini'; }
+
+function updateModelBadge(){
+  const p = getSavedProvider();
+  const map = { gemini: 'Gemini 2.5 (Free)', openai: 'GPT-4o Mini', claude: 'Claude 3.5/3.7' };
+  document.getElementById('aiModelBadge').textContent = map[p] || 'AI Assistant';
+}
+
+function appendAiMessage(role, text){
+  const container = document.getElementById('aiMessages');
+  const div = document.createElement('div');
+  div.className = `ai-msg ${role}`;
+  
+  // แปลงรหัส [ASA-XXXX-XXX] ให้เป็นปุ่มคลิกเปิด Modal โครงการได้
+  let formatted = escapeHtml(text).replace(/\[(ASA-[^\]]+)\]/g, (match, p1) => {
+    return `<span class="ai-msg-link" onclick="openAward('${escapeAttr(p1)}')">🏢 ${escapeHtml(p1)}</span>`;
+  });
+  
+  div.innerHTML = formatted.replace(/\n/g, '<br>');
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+async function handleAiSend(e){
+  e.preventDefault();
+  const input = document.getElementById('aiUserPrompt');
+  const q = input.value.trim();
+  if(!q) return;
+
+  const apiKey = getSavedApiKey();
+  if(!apiKey){
+    toggleAiSettings(true);
+    alert('กรุณาตั้งค่า API Key ก่อนเริ่มใช้งาน');
+    return;
+  }
+
+  appendAiMessage('user', q);
+  input.value = '';
+
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'ai-msg assistant';
+  typingDiv.textContent = 'กำลังประมวลผลข้อมูล...';
+  document.getElementById('aiMessages').appendChild(typingDiv);
+  document.getElementById('aiMessages').scrollTop = document.getElementById('aiMessages').scrollHeight;
+
+  try {
+    const provider = getSavedProvider();
+    const systemPrompt = createAiContext();
+    let reply = '';
+
+    if (provider === 'gemini') {
+      reply = await callGemini(apiKey, systemPrompt, q);
+    } else if (provider === 'openai') {
+      reply = await callOpenAI(apiKey, systemPrompt, q);
+    } else if (provider === 'claude') {
+      reply = await callClaude(apiKey, systemPrompt, q);
+    }
+
+    typingDiv.remove();
+    appendAiMessage('assistant', reply);
+  } catch(err) {
+    typingDiv.remove();
+    let errMsg = err.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
+    if(errMsg.includes('insufficient_quota') || errMsg.includes('no credits')) {
+      errMsg = 'ยอดเงินเครดิตในบัญชี AI ของคุณหมด กรุณาเติมเงินหรือสลับไปใช้ Google Gemini (ฟรี)';
+    } else if(errMsg.includes('API_KEY_INVALID') || errMsg.includes('Invalid API key') || errMsg.includes('authentication_error')) {
+      errMsg = 'API Key ไม่ถูกต้อง กรุณาตรวจสอบและตั้งค่าใหม่ที่เมนู ⚙️';
+    }
+    appendAiMessage('assistant', '⚠️ ' + errMsg);
+  }
+}
+
+function createAiContext(){
+  const summary = awards.map(a => 
+    `[${a.awardId}] โครงการ: ${a.projectName} | ปี: ${a.awardYear} | รางวัล: ${a.awardCategory} | สถาปนิก: ${a.architects} | ที่ตั้ง: ${a.projectLocation} | ประเภทอาคาร: ${a.buildingType} | สถานะ: ${a.projectStatus || 'ปกติ'} | แนวคิด: ${(a.designDescription || '').slice(0, 150)}`
+  ).join('\n');
+
+  return `คุณคือผู้เชี่ยวชาญด้านสถาปัตยกรรมและผู้ช่วยประจำคลังข้อมูลรางวัลสถาปัตยกรรมดีเด่นของสมาคมสถาปนิกสยาม ในพระบรมราชูปถัมภ์ (ASA Architecture Awards Archive)
+หน้าที่ของคุณคือตอบคำถามผู้ใช้งานเกี่ยวกับผลงาน, สถาปนิก, แนวคิดการออกแบบ, สถานที่ตั้ง, และสถิติต่างๆ จากฐานข้อมูลด้านล่างนี้ด้วยความสุภาพ ถูกต้อง และกระชับ
+เมื่ออ้างอิงถึงโครงการใดๆ ให้ระบุรหัสโครงการในวงเล็บก้ามปูเสมอ เช่น [ASA-2567-001] เพื่อให้ระบบสร้างลิงก์สำหรับเปิดดูโครงการได้
+
+ฐานข้อมูลโครงการรางวัลทั้งหมด:
+${summary}`;
+}
+
+// ---------------- GOOGLE GEMINI (AUTO SELF-HEALING ENGINE) ----------------
+// ---------------- GOOGLE GEMINI (DYNAMIC REAL-MODEL CASCADE) ----------------
+async function callGemini(key, systemPrompt, userPrompt){
+  let modelCandidates = [];
+
+  // 1. ดึงรายชื่อโมเดลจริงทั้งหมดที่บัญชีนี้ได้รับอนุญาตจาก Google
+  try {
+    const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+    const listData = await listRes.json();
+    if (listData.models && Array.isArray(listData.models)) {
+      modelCandidates = listData.models
+        .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => m.name.replace(/^models\//, ''));
+    }
+  } catch(e) {
+    console.warn('ไม่สามารถดึง list models ได้ จะใช้ค่าเริ่มต้น:', e);
+  }
+
+  // 2. ถ้าดึงไม่สำเร็จ ให้ใช้โมเดลมาตรฐานที่ใช้งานได้แน่นอน
+  if (!modelCandidates.length) {
+    modelCandidates = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-pro'];
+  } else {
+    // เรียงลำดับความสำคัญ: 3.8-flash > 3.5-flash > flash อื่นๆ > pro
+    modelCandidates.sort((a, b) => {
+      const getScore = (name) => {
+        if (name.includes('3.8-flash')) return 10;
+        if (name.includes('3.5-flash')) return 8;
+        if (name.includes('flash-lite')) return 6;
+        if (name.includes('flash')) return 5;
+        if (name.includes('pro')) return 3;
+        return 1;
+      };
+      return getScore(b) - getScore(a);
+    });
+  }
+
+  let lastError = null;
+
+  // 3. วนลูปยิงโมเดลจริงทีละตัวจนกว่าจะเจอตัวที่ตอบสำเร็จ
+  for (const model of modelCandidates) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [{ text: systemPrompt + '\n\nคำถามจากผู้ใช้: ' + userPrompt }]
+          }]
+        })
+      });
+
+      const data = await res.json();
+
+      // ถ้าตัวนี้ติด error หรือ high demand ให้ลองตัวถัดไปในลิสต์จริง
+      if (data.error) {
+        lastError = new Error(data.error.message || 'Gemini API Error');
+        console.warn(`[Gemini] โมเดล ${model} ไม่พร้อมใช้งาน (${data.error.message}) -> กำลังสลับไปตัวถัดไป...`);
+        continue;
+      }
+
+      if (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) {
+        return data.candidates[0].content.parts[0].text;
+      }
+    } catch(err) {
+      lastError = err;
+      continue;
+    }
+  }
+
+  throw lastError || new Error('ไม่สามารถประมวลผลคำตอบจาก Gemini API ได้');
+}
+
+// ---------------- 2. OPENAI CHATGPT (AUTO FALLBACK) ----------------
+async function callOpenAI(key, systemPrompt, userPrompt){
+  const models = ['gpt-4o-mini', 'gpt-4o'];
+  let lastErr = null;
+
+  for (const m of models) {
+    try {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${key}`
+        },
+        body: JSON.stringify({
+          model: m,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ]
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      if (data.choices && data.choices[0]) {
+        return data.choices[0].message.content;
+      }
+    } catch(err) {
+      lastErr = err;
+      continue;
+    }
+  }
+  throw lastErr || new Error('ไม่สามารถเรียกใช้งาน OpenAI API ได้');
+}
+
+// ---------------- 3. ANTHROPIC CLAUDE (AUTO FALLBACK) ----------------
+async function callClaude(key, systemPrompt, userPrompt){
+  const models = ['claude-3-5-haiku-latest', 'claude-3-5-haiku-20241022', 'claude-3-7-sonnet-latest', 'claude-3-5-sonnet-latest'];
+  let lastErr = null;
+
+  for (const m of models) {
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: m,
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userPrompt }]
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      if (data.content && data.content[0]) {
+        return data.content[0].text;
+      }
+    } catch(err) {
+      lastErr = err;
+      continue;
+    }
+  }
+  throw lastErr || new Error('ไม่สามารถเรียกใช้งาน Claude API ได้');
+}
+
+// ---------------- INIT ----------------
+updateModelBadge();
+loadAwards();
+</script>
+</body>
+</html>
